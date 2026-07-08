@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- saved from url=(0059)file:///C:/Users/ccorreau/Downloads/tablero_estado_tic.html -->
-<html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
+<html lang="es">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estado de Evaluación de Proyectos TIC — MBN</title>
 <style>
@@ -21,6 +21,9 @@
     --st-ok:    #0ca30c;   /* sin objeción técnica */
     --st-rej:   #d03b3b;   /* rechazado */
     --st-none:  #898781;   /* sin resultado */
+    --i1: #2a78d6;  /* iteración 1 (azul) */
+    --i2: #4a3aa7;  /* iteración 2 (violeta) */
+    --i3: #1baf7a;  /* iteración 3 (aqua) */
     --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 4px 16px rgba(11,11,11,0.05);
   }
   @media (prefers-color-scheme: dark) {
@@ -39,6 +42,9 @@
       --st-ok:    #0ca30c;
       --st-rej:   #d03b3b;
       --st-none:  #898781;
+      --i1: #3987e5;
+      --i2: #9085e9;
+      --i3: #199e70;
       --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.5);
     }
   }
@@ -121,6 +127,31 @@
   .nombre { max-width: 360px; }
   .iterbadge { display:inline-block; min-width: 20px; text-align:center; font-variant-numeric: tabular-nums;
     background: var(--grid); border-radius: 6px; padding: 1px 6px; font-size: 11.5px; color: var(--text-secondary); }
+  /* calendario / timeline */
+  .cal { overflow-x: auto; padding-bottom: 4px; }
+  .cal-inner { min-width: 600px; }
+  .cal-axis { position: relative; height: 18px; margin-bottom: 6px; }
+  .cal-axis .mlab { position: absolute; transform: translateX(5px); font-size: 11px; color: var(--muted);
+    font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .cal-plot { position: relative; }
+  .cal-plot .gl { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); z-index: 0; }
+  .lane { position: relative; height: 50px; z-index: 1; }
+  .lane + .lane { border-top: 1px dashed var(--grid); }
+  .lane .lname { position: absolute; top: 7px; font-size: 12px; font-weight: 650;
+    color: var(--text-primary); white-space: nowrap; z-index: 3; }
+  .seg { position: absolute; top: 27px; height: 17px; border-radius: 6px; box-shadow: 0 0 0 2px var(--surface-1); z-index: 2; }
+  .seg.ev { box-shadow: none; border: 1px solid var(--h);
+    background: repeating-linear-gradient(135deg, var(--h) 0 4px, color-mix(in srgb, var(--h) 20%, transparent) 4px 9px) !important; }
+  .hoy { position: absolute; top: -20px; bottom: 0; width: 0; border-left: 2px dashed var(--st-rej); z-index: 5; }
+  .hoy .htag { position: absolute; top: -2px; left: 3px; font-size: 10px; font-weight: 700; color: #fff;
+    background: var(--st-rej); padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; font-size: 12px; color: var(--text-secondary); }
+  .cal-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+  .lg-solid, .lg-hatch { width: 22px; height: 12px; border-radius: 4px; flex: none; }
+  .lg-solid { background: var(--muted); }
+  .lg-hatch { border: 1px solid var(--muted);
+    background: repeating-linear-gradient(135deg, var(--muted) 0 4px, transparent 4px 9px); }
+  .lg-hoy { width: 0; height: 14px; border-left: 2px dashed var(--st-rej); flex: none; }
   .foot { color: var(--muted); font-size: 12px; margin-top: 20px; }
   .count { color: var(--muted); font-size: 12px; margin-left: auto; align-self: center; }
 </style>
@@ -153,6 +184,17 @@
       <div class="label"><span class="dot" style="background:var(--st-done)"></span>Evaluados</div>
       <div class="value">4</div>
       <div class="sub">3 sin objeción · 1 rechazado</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <h2>Calendario del proceso</h2>
+    <p class="cap">Iteraciones y ventanas de evaluación técnica · hoy, 8 de julio de 2026, es el último día de ingreso de la 2ª iteración</p>
+    <div class="cal" id="cal"></div>
+    <div class="cal-legend">
+      <span><span class="lg-solid"></span>Ventana de ingreso / corrección</span>
+      <span><span class="lg-hatch"></span>Evaluación técnica</span>
+      <span><span class="lg-hoy"></span>Hoy (08-07-2026)</span>
     </div>
   </div>
 
@@ -201,7 +243,7 @@
   <div class="card tablecard">
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:4px;">
       <h2 style="margin:0">Detalle de iniciativas</h2>
-      <span class="count" id="count">22 de 22 iniciativas</span>
+      <span class="count" id="count"></span>
     </div>
     <p class="cap">Filtra por estado</p>
     <div class="tbar" id="filters">
@@ -215,205 +257,7 @@
       <thead>
         <tr><th>ID</th><th>It.</th><th>Nombre</th><th>Estado</th><th>Resultado</th><th>1ª fecha</th><th>Últ. fecha</th></tr>
       </thead>
-      <tbody id="tbody">
-    <tr>
-      <td class="id">2027.14.001401.45</td>
-      <td><span class="iterbadge">2</span></td>
-      <td class="nombre">Renovación y Modernización de la Infraestructura de Cómputo mediante Micro Data Centers Autocontenidos</td>
-      <td><span class="pill eval"><span class="pdot" style="background:var(--st-eval)"></span>En Evaluación</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">03-07-2026</td>
-      <td class="id">08-07-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.44</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Normalización y Geocodificación de Direcciones de Chile</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.43</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Geonodo en la Nube</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">21-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.42</td>
-      <td><span class="iterbadge">2</span></td>
-      <td class="nombre">Desarrollo e Implementación de un Software para el control de pagos y otras obligaciones</td>
-      <td><span class="pill eval"><span class="pdot" style="background:var(--st-eval)"></span>En Evaluación</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">03-07-2026</td>
-      <td class="id">08-07-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.38</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Equipamiento Tecnológico por aumento de dotación de fiscalizadores regionales</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.37</td>
-      <td><span class="iterbadge">2</span></td>
-      <td class="nombre">Proyecto de Implementación de Catastro Tridimensional (3D)</td>
-      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
-      <td class="res ok">Sin Objeción Técnica</td>
-      <td class="id">03-07-2026</td>
-      <td class="id">08-07-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.36</td>
-      <td><span class="iterbadge">2</span></td>
-      <td class="nombre">Continuidad Operacional MBN 2027</td>
-      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
-      <td class="res rej">Rechazado</td>
-      <td class="id">03-07-2026</td>
-      <td class="id">08-07-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.27</td>
-      <td><span class="iterbadge">2</span></td>
-      <td class="nombre">Actualización LAN Datacenter</td>
-      <td><span class="pill eval"><span class="pdot" style="background:var(--st-eval)"></span>En Evaluación</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">03-07-2026</td>
-      <td class="id">08-07-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.26</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Sistema de Gestión Patrimonial (SGP) – Etapa 1</td>
-      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
-      <td class="res ok">Sin Objeción Técnica</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.25</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Renovación de equipos computacionales</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">21-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.24</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Ampliar la Red de Estaciones GNSS para mejorar cobertura en zonas aisladas y/o fronterizas</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.22</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Modelo de Atención Presencial Express del Ministerio de Bienes Nacionales</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.18</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Actualización Active Directory</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.15</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Adquisición de 9 Sistemas GNSS RTK para regiones</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.14</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Sistema de monitoreo de condiciones ambientales Data Center</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.12</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Reemplazo de Storage</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">21-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.10</td>
-      <td><span class="iterbadge">2</span></td>
-      <td class="nombre">Proyectos de Modernización para la Transformación Digital MBN</td>
-      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
-      <td class="res ok">Sin Objeción Técnica</td>
-      <td class="id">03-07-2026</td>
-      <td class="id">07-07-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.09</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Solución Cartográfica y Topográfica de 4 Drones para Reconocimiento, Registro y Mensura de propiedades</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.08</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">UPS para Equipos de Comunicaciones Oficinas Regionales y Provinciales</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">22-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.07</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Scaners</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.06</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Adquisición Data Domain</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr>
-    <tr>
-      <td class="id">2027.14.001401.05</td>
-      <td><span class="iterbadge">1</span></td>
-      <td class="nombre">Reposición de 2 Equipos Plotter de formato mayor para impresión y escaneo de cartografía ministerial</td>
-      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
-      <td class="res none">Sin Resultado</td>
-      <td class="id">19-06-2026</td>
-      <td class="id">19-06-2026</td>
-    </tr></tbody>
+      <tbody id="tbody"></tbody>
     </table>
     </div>
   </div>
@@ -479,7 +323,73 @@ document.getElementById("filters").addEventListener("click", e => {
 });
 
 render();
+
+/* ---- Calendario / timeline ---- */
+(function(){
+  const DAY = 86400000;
+  const START = new Date(2026,4,25);   // 25 may 2026
+  const END   = new Date(2026,6,19);   // 19 jul 2026
+  const span  = (END - START) + DAY;   // incluye el último día completo
+  const pct   = d => (d - START) / span * 100;
+  const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const fmt = d => d.getDate() + ' ' + MES[d.getMonth()];
+
+  const lanes = [
+    { name:'1ª iteración · Ingreso de iniciativas', hue:'var(--i1)', segs:[
+      { a:new Date(2026,4,25), b:new Date(2026,5,21), kind:'in', t:'Ingreso de iniciativas' },
+      { a:new Date(2026,5,22), b:new Date(2026,5,28), kind:'ev', t:'Evaluación técnica exclusiva' },
+    ]},
+    { name:'2ª iteración · Corrección de rechazados', hue:'var(--i2)', segs:[
+      { a:new Date(2026,5,29), b:new Date(2026,6,8),  kind:'in', t:'Corrección de proyectos rechazados' },
+      { a:new Date(2026,6,9),  b:new Date(2026,6,12), kind:'ev', t:'Evaluación de la 2ª etapa' },
+    ]},
+    { name:'3ª iteración · Correcciones finales', hue:'var(--i3)', segs:[
+      { a:new Date(2026,6,13), b:new Date(2026,6,19), kind:'in', t:'Correcciones finales y evaluaciones simultáneas' },
+    ]},
+  ];
+
+  const ticks = [
+    { d:START,               l:'25 may' },
+    { d:new Date(2026,5,1),   l:'junio'  },
+    { d:new Date(2026,6,1),   l:'julio'  },
+  ];
+
+  let axis = '', grid = '';
+  ticks.forEach(t => {
+    const x = pct(t.d);
+    axis += `<div class="mlab" style="left:${x}%">${t.l}</div>`;
+    grid += `<div class="gl" style="left:${x}%"></div>`;
+  });
+  grid += `<div class="gl" style="left:100%"></div>`;
+
+  let lanesHtml = '';
+  lanes.forEach(ln => {
+    const first = Math.min(...ln.segs.map(s => pct(s.a)));
+    let segs = '';
+    ln.segs.forEach(s => {
+      const l = pct(s.a);
+      const w = pct(new Date(s.b.getTime() + DAY)) - l;
+      if (s.kind === 'ev') {
+        segs += `<div class="seg ev" style="left:${l}%;width:${w}%;--h:${ln.hue}" title="${s.t}: ${fmt(s.a)} – ${fmt(s.b)}"></div>`;
+      } else {
+        segs += `<div class="seg" style="left:${l}%;width:${w}%;background:${ln.hue}" title="${s.t}: ${fmt(s.a)} – ${fmt(s.b)}"></div>`;
+      }
+    });
+    const lastEnd = Math.max(...ln.segs.map(s => pct(new Date(s.b.getTime() + DAY))));
+    const lpos = first > 78 ? `right:${(100 - lastEnd).toFixed(2)}%;text-align:right` : `left:${first}%`;
+    lanesHtml += `<div class="lane"><div class="lname" style="${lpos}">${ln.name}</div>${segs}</div>`;
+  });
+
+  const hoyX = pct(new Date(2026,6,8,12));
+  const html =
+    `<div class="cal-inner">` +
+      `<div class="cal-axis">${axis}</div>` +
+      `<div class="cal-plot">${grid}${lanesHtml}` +
+        `<div class="hoy" style="left:${hoyX}%"><span class="htag">HOY · 8 jul</span></div>` +
+      `</div>` +
+    `</div>`;
+  document.getElementById('cal').innerHTML = html;
+})();
 </script>
-
-
-</body></html>
+</body>
+</html>
