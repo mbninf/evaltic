@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<!-- saved from url=(0059)file:///C:/Users/ccorreau/Downloads/tablero_estado_tic.html -->
+<html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado de Evaluación de Proyectos TIC — MBN</title>
+<style>
+  :root {
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    /* status roles */
+    --st-recep: #2a78d6;   /* En cola / recepcionada  (azul) */
+    --st-eval:  #fab219;   /* En evaluación (ámbar) */
+    --st-done:  #0ca30c;   /* Evaluado (verde) */
+    --st-ok:    #0ca30c;   /* sin objeción técnica */
+    --st-rej:   #d03b3b;   /* rechazado */
+    --st-none:  #898781;   /* sin resultado */
+    --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 4px 16px rgba(11,11,11,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --st-recep: #3987e5;
+      --st-eval:  #fab219;
+      --st-done:  #0ca30c;
+      --st-ok:    #0ca30c;
+      --st-rej:   #d03b3b;
+      --st-none:  #898781;
+      --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.5);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 56px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--text-secondary); font-size: 13.5px; }
+  .updated { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+
+  /* KPI row */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 26px 0 30px; }
+  .kpi {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .kpi .accent { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .kpi .label { color: var(--text-secondary); font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
+  .kpi .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .kpi .value { font-size: 34px; font-weight: 650; margin-top: 6px; letter-spacing: -0.02em; }
+  .kpi .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2,1fr); } }
+
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 22px; box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 14.5px; margin: 0 0 2px; }
+  .card .cap { color: var(--muted); font-size: 12px; margin: 0 0 18px; }
+
+  /* horizontal bars */
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 34px; align-items: center; gap: 12px; margin: 11px 0; }
+  .bar-row .name { color: var(--text-secondary); font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
+  .bar-track { position: relative; height: 22px; background: var(--grid); border-radius: 6px; overflow: hidden; }
+  .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; min-width: 3px;
+              transition: width .6s cubic-bezier(.2,.7,.2,1); }
+  .bar-row .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+
+  /* table */
+  .tablecard { margin-top: 18px; }
+  .tbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
+    border-radius: 999px; padding: 5px 13px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .chip.active { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  .chip .cdot { width: 8px; height: 8px; border-radius: 50%; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  thead th {
+    text-align: left; color: var(--muted); font-weight: 600; font-size: 11.5px;
+    text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 1px solid var(--baseline);
+  }
+  tbody td { padding: 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  tbody tr:hover { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+  .id { font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .pill .pdot { width: 7px; height: 7px; border-radius: 50%; }
+  .pill.recep { background: color-mix(in srgb, var(--st-recep) 14%, transparent); color: var(--st-recep); }
+  .pill.eval  { background: color-mix(in srgb, var(--st-eval) 18%, transparent);  color: color-mix(in srgb, var(--st-eval) 80%, var(--text-primary)); }
+  .pill.done  { background: color-mix(in srgb, var(--st-done) 14%, transparent);  color: var(--st-done); }
+  .res.ok  { color: var(--st-ok); font-weight: 600; }
+  .res.rej { color: var(--st-rej); font-weight: 600; }
+  .res.none { color: var(--muted); }
+  .nombre { max-width: 360px; }
+  .iterbadge { display:inline-block; min-width: 20px; text-align:center; font-variant-numeric: tabular-nums;
+    background: var(--grid); border-radius: 6px; padding: 1px 6px; font-size: 11.5px; color: var(--text-secondary); }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 20px; }
+  .count { color: var(--muted); font-size: 12px; margin-left: auto; align-self: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Estado de Evaluación de Proyectos TIC</h1>
+    <p>Subsecretaría de Bienes Nacionales · Proceso EVALTIC 2027</p>
+    <div class="updated">Actualizado al 08-07-2026 · 22 iniciativas</div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><span class="accent" style="background:var(--muted)"></span>
+      <div class="label">Total iniciativas</div>
+      <div class="value">22</div>
+      <div class="sub">16 en iteración 1 · 6 en iteración 2</div>
+    </div>
+    <div class="kpi"><span class="accent" style="background:var(--st-recep)"></span>
+      <div class="label"><span class="dot" style="background:var(--st-recep)"></span>Recepcionadas</div>
+      <div class="value">15</div>
+      <div class="sub">68% del total</div>
+    </div>
+    <div class="kpi"><span class="accent" style="background:var(--st-eval)"></span>
+      <div class="label"><span class="dot" style="background:var(--st-eval)"></span>En evaluación</div>
+      <div class="value">3</div>
+      <div class="sub">14% del total</div>
+    </div>
+    <div class="kpi"><span class="accent" style="background:var(--st-done)"></span>
+      <div class="label"><span class="dot" style="background:var(--st-done)"></span>Evaluados</div>
+      <div class="value">4</div>
+      <div class="sub">3 sin objeción · 1 rechazado</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Distribución por estado</h2>
+      <p class="cap">Etapa del flujo de evaluación</p>
+      <div class="bar-row">
+        <span class="name"><span class="sw" style="background:var(--st-recep)"></span>Recepcionada</span>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--st-recep)"></div></div>
+        <span class="num">15</span>
+      </div>
+      <div class="bar-row">
+        <span class="name"><span class="sw" style="background:var(--st-done)"></span>Evaluado</span>
+        <div class="bar-track"><div class="bar-fill" style="width:26.7%;background:var(--st-done)"></div></div>
+        <span class="num">4</span>
+      </div>
+      <div class="bar-row">
+        <span class="name"><span class="sw" style="background:var(--st-eval)"></span>En evaluación</span>
+        <div class="bar-track"><div class="bar-fill" style="width:20%;background:var(--st-eval)"></div></div>
+        <span class="num">3</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Resultado de la evaluación</h2>
+      <p class="cap">Sólo las iniciativas ya evaluadas tienen resultado</p>
+      <div class="bar-row">
+        <span class="name"><span class="sw" style="background:var(--st-none)"></span>Sin resultado</span>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--st-none)"></div></div>
+        <span class="num">18</span>
+      </div>
+      <div class="bar-row">
+        <span class="name"><span class="sw" style="background:var(--st-ok)"></span>Sin objeción técnica</span>
+        <div class="bar-track"><div class="bar-fill" style="width:16.7%;background:var(--st-ok)"></div></div>
+        <span class="num">3</span>
+      </div>
+      <div class="bar-row">
+        <span class="name"><span class="sw" style="background:var(--st-rej)"></span>Rechazado</span>
+        <div class="bar-track"><div class="bar-fill" style="width:5.6%;background:var(--st-rej)"></div></div>
+        <span class="num">1</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card tablecard">
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:4px;">
+      <h2 style="margin:0">Detalle de iniciativas</h2>
+      <span class="count" id="count">22 de 22 iniciativas</span>
+    </div>
+    <p class="cap">Filtra por estado</p>
+    <div class="tbar" id="filters">
+      <button class="chip active" data-f="all">Todas</button>
+      <button class="chip" data-f="Recepcionada"><span class="cdot" style="background:var(--st-recep)"></span>Recepcionada</button>
+      <button class="chip" data-f="En Evaluación"><span class="cdot" style="background:var(--st-eval)"></span>En evaluación</button>
+      <button class="chip" data-f="Evaluado"><span class="cdot" style="background:var(--st-done)"></span>Evaluado</button>
+    </div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>It.</th><th>Nombre</th><th>Estado</th><th>Resultado</th><th>1ª fecha</th><th>Últ. fecha</th></tr>
+      </thead>
+      <tbody id="tbody">
+    <tr>
+      <td class="id">2027.14.001401.45</td>
+      <td><span class="iterbadge">2</span></td>
+      <td class="nombre">Renovación y Modernización de la Infraestructura de Cómputo mediante Micro Data Centers Autocontenidos</td>
+      <td><span class="pill eval"><span class="pdot" style="background:var(--st-eval)"></span>En Evaluación</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">03-07-2026</td>
+      <td class="id">08-07-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.44</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Normalización y Geocodificación de Direcciones de Chile</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.43</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Geonodo en la Nube</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">21-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.42</td>
+      <td><span class="iterbadge">2</span></td>
+      <td class="nombre">Desarrollo e Implementación de un Software para el control de pagos y otras obligaciones</td>
+      <td><span class="pill eval"><span class="pdot" style="background:var(--st-eval)"></span>En Evaluación</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">03-07-2026</td>
+      <td class="id">08-07-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.38</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Equipamiento Tecnológico por aumento de dotación de fiscalizadores regionales</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.37</td>
+      <td><span class="iterbadge">2</span></td>
+      <td class="nombre">Proyecto de Implementación de Catastro Tridimensional (3D)</td>
+      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
+      <td class="res ok">Sin Objeción Técnica</td>
+      <td class="id">03-07-2026</td>
+      <td class="id">08-07-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.36</td>
+      <td><span class="iterbadge">2</span></td>
+      <td class="nombre">Continuidad Operacional MBN 2027</td>
+      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
+      <td class="res rej">Rechazado</td>
+      <td class="id">03-07-2026</td>
+      <td class="id">08-07-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.27</td>
+      <td><span class="iterbadge">2</span></td>
+      <td class="nombre">Actualización LAN Datacenter</td>
+      <td><span class="pill eval"><span class="pdot" style="background:var(--st-eval)"></span>En Evaluación</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">03-07-2026</td>
+      <td class="id">08-07-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.26</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Sistema de Gestión Patrimonial (SGP) – Etapa 1</td>
+      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
+      <td class="res ok">Sin Objeción Técnica</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.25</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Renovación de equipos computacionales</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">21-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.24</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Ampliar la Red de Estaciones GNSS para mejorar cobertura en zonas aisladas y/o fronterizas</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.22</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Modelo de Atención Presencial Express del Ministerio de Bienes Nacionales</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.18</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Actualización Active Directory</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.15</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Adquisición de 9 Sistemas GNSS RTK para regiones</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.14</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Sistema de monitoreo de condiciones ambientales Data Center</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.12</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Reemplazo de Storage</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">21-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.10</td>
+      <td><span class="iterbadge">2</span></td>
+      <td class="nombre">Proyectos de Modernización para la Transformación Digital MBN</td>
+      <td><span class="pill done"><span class="pdot" style="background:var(--st-done)"></span>Evaluado</span></td>
+      <td class="res ok">Sin Objeción Técnica</td>
+      <td class="id">03-07-2026</td>
+      <td class="id">07-07-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.09</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Solución Cartográfica y Topográfica de 4 Drones para Reconocimiento, Registro y Mensura de propiedades</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.08</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">UPS para Equipos de Comunicaciones Oficinas Regionales y Provinciales</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">22-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.07</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Scaners</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.06</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Adquisición Data Domain</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr>
+    <tr>
+      <td class="id">2027.14.001401.05</td>
+      <td><span class="iterbadge">1</span></td>
+      <td class="nombre">Reposición de 2 Equipos Plotter de formato mayor para impresión y escaneo de cartografía ministerial</td>
+      <td><span class="pill recep"><span class="pdot" style="background:var(--st-recep)"></span>Recepcionada</span></td>
+      <td class="res none">Sin Resultado</td>
+      <td class="id">19-06-2026</td>
+      <td class="id">19-06-2026</td>
+    </tr></tbody>
+    </table>
+    </div>
+  </div>
+
+  <p class="foot">Fuente: registro EVALTIC — Subsecretaría de Bienes Nacionales. Estado del flujo: Recepcionada → En evaluación → Evaluado.</p>
+</div>
+
+<script>
+const DATA = [
+  ["2027.14.001401.45",2,"Renovación y Modernización de la Infraestructura de Cómputo mediante Micro Data Centers Autocontenidos","En Evaluación","Sin Resultado","03-07-2026","08-07-2026"],
+  ["2027.14.001401.44",1,"Normalización y Geocodificación de Direcciones de Chile","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.43",1,"Geonodo en la Nube","Recepcionada","Sin Resultado","19-06-2026","21-06-2026"],
+  ["2027.14.001401.42",2,"Desarrollo e Implementación de un Software para el control de pagos y otras obligaciones","En Evaluación","Sin Resultado","03-07-2026","08-07-2026"],
+  ["2027.14.001401.38",1,"Equipamiento Tecnológico por aumento de dotación de fiscalizadores regionales","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.37",2,"Proyecto de Implementación de Catastro Tridimensional (3D)","Evaluado","Sin Objeción Técnica","03-07-2026","08-07-2026"],
+  ["2027.14.001401.36",2,"Continuidad Operacional MBN 2027","Evaluado","Rechazado","03-07-2026","08-07-2026"],
+  ["2027.14.001401.27",2,"Actualización LAN Datacenter","En Evaluación","Sin Resultado","03-07-2026","08-07-2026"],
+  ["2027.14.001401.26",1,"Sistema de Gestión Patrimonial (SGP) – Etapa 1","Evaluado","Sin Objeción Técnica","19-06-2026","19-06-2026"],
+  ["2027.14.001401.25",1,"Renovación de equipos computacionales","Recepcionada","Sin Resultado","19-06-2026","21-06-2026"],
+  ["2027.14.001401.24",1,"Ampliar la Red de Estaciones GNSS para mejorar cobertura en zonas aisladas y/o fronterizas","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.22",1,"Modelo de Atención Presencial Express del Ministerio de Bienes Nacionales","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.18",1,"Actualización Active Directory","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.15",1,"Adquisición de 9 Sistemas GNSS RTK para regiones","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.14",1,"Sistema de monitoreo de condiciones ambientales Data Center","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.12",1,"Reemplazo de Storage","Recepcionada","Sin Resultado","19-06-2026","21-06-2026"],
+  ["2027.14.001401.10",2,"Proyectos de Modernización para la Transformación Digital MBN","Evaluado","Sin Objeción Técnica","03-07-2026","07-07-2026"],
+  ["2027.14.001401.09",1,"Solución Cartográfica y Topográfica de 4 Drones para Reconocimiento, Registro y Mensura de propiedades","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.08",1,"UPS para Equipos de Comunicaciones Oficinas Regionales y Provinciales","Recepcionada","Sin Resultado","19-06-2026","22-06-2026"],
+  ["2027.14.001401.07",1,"Scaners","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.06",1,"Adquisición Data Domain","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+  ["2027.14.001401.05",1,"Reposición de 2 Equipos Plotter de formato mayor para impresión y escaneo de cartografía ministerial","Recepcionada","Sin Resultado","19-06-2026","19-06-2026"],
+];
+
+const estadoClass = e => e==="Recepcionada" ? "recep" : e==="En Evaluación" ? "eval" : "done";
+const estadoDot   = e => e==="Recepcionada" ? "var(--st-recep)" : e==="En Evaluación" ? "var(--st-eval)" : "var(--st-done)";
+const resClass    = r => r==="Sin Objeción Técnica" ? "ok" : r==="Rechazado" ? "rej" : "none";
+
+let filter = "all";
+const tbody = document.getElementById("tbody");
+const countEl = document.getElementById("count");
+
+function render() {
+  const rows = DATA.filter(d => filter==="all" || d[3]===filter);
+  tbody.innerHTML = rows.map(d => `
+    <tr>
+      <td class="id">${d[0]}</td>
+      <td><span class="iterbadge">${d[1]}</span></td>
+      <td class="nombre">${d[2]}</td>
+      <td><span class="pill ${estadoClass(d[3])}"><span class="pdot" style="background:${estadoDot(d[3])}"></span>${d[3]}</span></td>
+      <td class="res ${resClass(d[4])}">${d[4]}</td>
+      <td class="id">${d[5]}</td>
+      <td class="id">${d[6]}</td>
+    </tr>`).join("");
+  countEl.textContent = rows.length + " de " + DATA.length + " iniciativas";
+}
+
+document.getElementById("filters").addEventListener("click", e => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c===b));
+  render();
+});
+
+render();
+</script>
+
+
+</body></html>
